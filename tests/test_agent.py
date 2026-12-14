@@ -1,0 +1,108 @@
+
+from typing import Any, cast
+
+import pytest
+
+from backend.agents.orchestrator import (
+    route_after_execution,
+    finalize_node
+)
+
+def test_agent_continues():
+
+    state = {
+        "step_count": 2,
+        "max_steps": 6,
+        "completed": False,
+        "error": None
+    }
+
+    assert route_after_execution(cast(Any, state)) == "planner"
+
+def test_agent_finishes():
+
+    state = {
+        "step_count": 3,
+        "max_steps": 6,
+        "completed": True
+    }
+
+    assert route_after_execution(cast(Any, state)) == "finalize"
+
+def test_agent_step_limit():
+
+    state = {
+        "step_count": 6,
+        "max_steps": 6,
+        "completed": False
+    }
+
+    assert route_after_execution(cast(Any, state)) == "finalize"
+
+def test_agent_failure():
+
+    state = {
+        "step_count": 2,
+        "max_steps": 6,
+        "completed": False,
+        "error": "Tool execution failed"
+    }
+
+    assert route_after_execution(cast(Any, state)) == "finalize"
+
+def test_finalizer():
+
+    state = {
+        "task_id": "test-task",
+        "user_request": "Summarize report",
+        "observations": [],
+        "execution_trace": [],
+        "step_count": 2,
+        "approval_required": False,
+        "completed": True
+    }
+
+    result = finalize_node(cast(Any, state))
+
+    assert result["final_answer"]["task_id"] == "test-task"
+    assert result["final_answer"]["status"] == "completed"
+
+
+@pytest.mark.parametrize(
+    ("updates", "expected_status"),
+    [
+        (
+            {"error": "Tool execution failed", "approval_required": True},
+            "failed",
+        ),
+        (
+            {"approval_required": True, "step_count": 6, "max_steps": 6},
+            "awaiting_clinician_review",
+        ),
+        (
+            {"completed": False, "step_count": 6, "max_steps": 6},
+            "step_limit_reached",
+        ),
+        (
+            {"completed": False, "step_count": 5, "max_steps": 6},
+            "completed",
+        ),
+        (
+            {"completed": True, "step_count": 6, "max_steps": 6},
+            "completed",
+        ),
+    ],
+)
+def test_finalizer_status(updates, expected_status):
+    state = {
+        "observations": [],
+        "execution_trace": [],
+        "completed": False,
+        "approval_required": False,
+        "step_count": 0,
+        **updates,
+    }
+
+    result = finalize_node(cast(Any, state))
+
+    assert result["final_answer"]["status"] == expected_status

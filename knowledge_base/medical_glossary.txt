@@ -1,0 +1,26 @@
+
+TITLE: Basic Medical Terminology Glossary
+
+Hemoglobin:
+An oxygen-carrying protein in red blood cells.
+
+Leukocytes:
+Another name for white blood cells.
+
+Thrombocytes:
+Another name for platelets.
+
+Erythrocytes:
+Another name for red blood cells.
+
+Reference Range:
+An interval supplied by a laboratory
+for interpreting a test result.
+
+Abnormal Flag:
+A laboratory indicator that a result
+is outside its configured reference interval.
+
+IMPORTANT:
+Terminology explanations are educational.
+Clinical interpretation requires professional review.

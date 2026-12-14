@@ -22,6 +22,22 @@ from backend.services.pdf_service import (
     validate_report_content
 )
 
+
+from uuid import uuid4
+
+from backend.schemas import (
+    AgentRequest,
+    AgentReviewRequest
+)
+
+from backend.agents.orchestrator import run_agent
+
+from backend.agents.approval import (
+    save_task,
+    get_task,
+    review_task
+)
+
 logging.basicConfig(
     filename="logs/application.log",
     level=logging.INFO,
@@ -169,3 +185,93 @@ def explain_report(request: TextRequest):
             status_code=503,
             detail="AI service is currently unavailable"
         )
+
+
+@app.post("/api/agent/run")
+def run_healthcare_agent(request: AgentRequest):
+
+    task_id = str(uuid4())
+
+    try:
+
+        result = run_agent(
+            task_id=task_id,
+            user_request=request.user_request,
+            report_text=request.report_text,
+            max_steps=request.max_steps
+        )
+
+        status = result["status"]
+
+        if status != "failed":
+
+            save_task(
+                task_id=task_id,
+                user_request=request.user_request,
+                explanation_draft=result.get(
+                    "patient_explanation_draft", ""
+                ),
+                status=(
+                    "pending_review"
+                    if result.get("approval_required")
+                    else "completed"
+                )
+            )
+
+        return result
+
+    except Exception:
+
+        logger.exception("Agent execution failed")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Healthcare agent execution failed"
+        )
+
+@app.get("/api/agent/task/{task_id}")
+def get_agent_task(task_id: str):
+
+    task = get_task(task_id)
+
+    if not task:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Agent task not found"
+        )
+
+    return task
+
+@app.post("/api/agent/review/{task_id}")
+def review_agent_task(
+    task_id: str,
+    request: AgentReviewRequest
+):
+
+    task = get_task(task_id)
+
+    if not task:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Agent task not found"
+        )
+
+    updated = review_task(
+        task_id,
+        request.decision
+    )
+
+    if not updated:
+
+        raise HTTPException(
+            status_code=409,
+            detail="Task has already been reviewed or is not awaiting review"
+        )
+
+    return {
+        "task_id": task_id,
+        "status": request.decision,
+        "message": "Review decision recorded"
+    }

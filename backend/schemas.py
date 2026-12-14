@@ -33,3 +33,28 @@ class QuestionResponse(BaseModel):
     answer: str
     supporting_evidence: list = []
     not_found: bool = False
+
+
+class AgentRequest(BaseModel):
+
+    report_text: str = Field(
+        min_length=20,
+        max_length=30000
+    )
+
+    user_request: str = Field(
+        min_length=5,
+        max_length=2000
+    )
+
+    max_steps: int = Field(
+        default=6,
+        ge=1,
+        le=8
+    )
+
+class AgentReviewRequest(BaseModel):
+
+    decision: str = Field(
+        pattern="^(approved|rejected)$"
+    )

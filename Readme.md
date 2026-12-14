@@ -88,3 +88,75 @@ it getting  some error it will fix it soon
 <!-- 
 Document-Upload & process Report  -->
 ![alt text](image-4.png)
+
+
+# Day 2 – Agentic AI Extension
+
+## Project
+
+Autonomous Healthcare Assistant
+
+## Overview
+
+A supervised healthcare agent built using
+LangGraph and Ollama Llama 3.2.
+
+## Agent Capabilities
+
+- Task understanding
+- Dynamic tool selection
+- Multi-step execution
+- Report searching
+- Local knowledge retrieval
+- Medical report summarization
+- Patient-friendly explanation drafting
+- Execution tracing
+- Human approval workflow
+
+## Architecture
+
+Streamlit
+    |
+FastAPI
+    |
+LangGraph Agent
+    |
+Llama 3.2 Planner
+    |
+Tool Registry
+    |
+Healthcare Report / Local Knowledge Base
+    |
+SQLite Approval Records
+
+## Technologies
+
+- Python 3.11
+- LangGraph
+- Ollama Llama 3.2
+- FastAPI
+- Streamlit
+- SQLite
+- Pydantic
+- Pytest
+
+## Run
+
+pip install -r requirements-day2.txt
+
+uvicorn backend.main:app --reload
+
+streamlit run frontend/app.py
+
+## Tests
+
+pytest -m "not integration" -v
+
+## Safety
+
+The agent is a healthcare information assistant.
+It does not independently diagnose, prescribe
+or make clinical decisions.
+
+Patient-facing explanations require
+qualified clinician review.

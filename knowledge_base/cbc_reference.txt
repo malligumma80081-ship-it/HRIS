@@ -1,0 +1,28 @@
+
+TITLE: Complete Blood Count Reference Information
+
+A Complete Blood Count (CBC) is a laboratory test
+that reports measurements related to blood cells.
+
+Common CBC parameters:
+
+1. Hemoglobin:
+A protein in red blood cells that carries oxygen.
+
+2. White Blood Cell Count:
+Measures the number of white blood cells.
+These cells participate in immune responses.
+
+3. Platelet Count:
+Measures the number of platelets involved
+in blood clotting.
+
+4. Red Blood Cell Count:
+Measures the number of red blood cells.
+
+IMPORTANT:
+Reference intervals vary by laboratory,
+age, sex, pregnancy status and other factors.
+
+This document provides general educational
+information. It is not a diagnostic guideline.

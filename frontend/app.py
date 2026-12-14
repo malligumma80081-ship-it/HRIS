@@ -524,14 +524,16 @@ if st.session_state.report_text:
         f"{len(st.session_state.report_text)} characters"
     )
 
-    tab1, tab2, tab3, tab4 = st.tabs(
-        [
-            "Report",
-            "AI Summary",
-            "Ask Questions",
-            "Patient Explanation"
-        ]
-    )
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    [
+        "Report",
+        "AI Summary",
+        "Ask Questions",
+        "Patient Explanation",
+        "Agentic AI"
+    ]
+)
+    
 
     with tab1:
         st.subheader("Extracted Report")
@@ -691,7 +693,176 @@ if st.session_state.report_text:
                 "This explanation requires review and "
                 "approval by a qualified healthcare "
                 "professional before patient communication."
+     
             )
+
+    
+    with tab5:
+
+        st.subheader(
+            "🤖 Autonomous Healthcare Assistant"
+        )
+
+        st.write(
+            "Give the agent a task. It will plan "
+            "and execute approved tools."
+        )
+
+        agent_request = st.text_area(
+            "Healthcare task",
+            value=(
+                "Find the hemoglobin value, explain "
+                "the terminology, summarize the report "
+                "and prepare a patient-friendly draft."
+            ),
+            height=100
+        )
+
+        max_steps = st.slider(
+            "Maximum agent steps",
+            min_value=1,
+            max_value=8,
+            value=6
+        )
+
+        if st.button(
+            "Run Healthcare Agent",
+            use_container_width=True
+        ):
+
+            try:
+
+                with st.spinner(
+                    "Agent is planning and executing tools..."
+                ):
+
+                    response = requests.post(
+                        f"{API_URL}/api/agent/run",
+                        json={
+                            "user_request": agent_request,
+                            "report_text":
+                                st.session_state.report_text,
+                            "max_steps": max_steps
+                        },
+                        timeout=600
+                    )
+
+                    response.raise_for_status()
+
+                    st.session_state.agent_result = (
+                        response.json()
+                    )
+
+            except requests.RequestException as exc:
+
+                st.error(
+                    f"Agent execution failed: {exc}"
+                )
+
+        if "agent_result" in st.session_state:
+
+            result = st.session_state.agent_result
+
+            st.markdown("### Execution Status")
+
+            st.write(result["status"])
+
+            st.metric(
+                "Agent steps",
+                result["steps_executed"]
+            )
+
+            st.markdown("### Execution Trace")
+
+            for item in result["execution_trace"]:
+
+                st.write(
+                    f"**{item['event']}** — "
+                    f"{item['tool']}"
+                )
+
+                if item.get("reason"):
+                    st.caption(item["reason"])
+
+            st.markdown("### Report Evidence")
+
+            st.json(result["report_evidence"])
+
+            st.markdown("### Knowledge Results")
+
+            st.json(result["knowledge_results"])
+
+            st.markdown("### Generated Summary")
+
+            st.json(result["summary_results"])
+
+            st.markdown("### Patient Explanation Draft")
+
+            draft = result.get(
+                "patient_explanation_draft", ""
+            )
+
+            if draft:
+                st.text_area(
+                    "Review draft",
+                    value=draft,
+                    height=250,
+                    disabled=True
+                )
+
+            task_id = result.get("task_id")
+
+            if result.get("approval_required") and task_id:
+
+                st.warning(
+                    "Clinician approval is required. "
+                    "The draft must not be shared with "
+                    "the patient before review."
+                )
+
+                decision = st.radio(
+                    "Clinician review decision",
+                    ["pending", "approved", "rejected"],
+                    key=f"decision_{task_id}"
+                )
+
+                if st.button(
+                    "Submit Review Decision",
+                    key=f"review_{task_id}"
+                ):
+
+                    if decision == "pending":
+
+                        st.warning(
+                            "Please select approved or rejected."
+                        )
+
+                    else:
+
+                        try:
+
+                            review_response = requests.post(
+                                f"{API_URL}/api/agent/review/{task_id}",
+                                json={
+                                    "decision": decision
+                                },
+                                timeout=30
+                            )
+
+                            review_response.raise_for_status()
+
+                            st.success(
+                                f"Review recorded: {decision}"
+                            )
+
+                        except requests.RequestException as exc:
+
+                            st.error(
+                                f"Review failed: {exc}"
+                            )
+
+            if result.get("error"):
+                st.error(result["error"])        
 
 else:
     st.info(

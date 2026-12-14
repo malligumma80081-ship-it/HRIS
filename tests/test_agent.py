@@ -7,6 +7,7 @@ from backend.agents.orchestrator import (
     route_after_execution,
     finalize_node
 )
+from backend.agents import planner
 
 def test_agent_continues():
 
@@ -106,3 +107,25 @@ def test_finalizer_status(updates, expected_status):
     result = finalize_node(cast(Any, state))
 
     assert result["final_answer"]["status"] == expected_status
+
+
+def test_planner_prompt_formats_json_examples(monkeypatch):
+    prompts = []
+
+    def generate(prompt):
+        prompts.append(prompt)
+        return '{"tool": "finish", "arguments": {}, "reason": "done"}'
+
+    monkeypatch.setattr(planner.ollama_service, "generate", generate)
+
+    result = planner.plan_next_action({
+        "user_request": "Summarize the report",
+        "report_text": "Sample report content",
+        "observations": [],
+        "execution_trace": [],
+        "step_count": 0,
+    })
+
+    assert 'Arguments: {"query": "search terms"}' in prompts[0]
+    assert '"arguments": {"query": "hemoglobin"}' in prompts[0]
+    assert result["current_tool"] == "finish"

@@ -30,19 +30,19 @@ Your job is to select ONE next action.
 AVAILABLE TOOLS:
 
 1. search_report
-   Arguments: {"query": "search terms"}
+   Arguments: {{"query": "search terms"}}
 
 2. search_knowledge
-   Arguments: {"query": "educational topic"}
+   Arguments: {{"query": "educational topic"}}
 
 3. summarize_report
-   Arguments: {}
+   Arguments: {{}}
 
 4. draft_explanation
-   Arguments: {}
+   Arguments: {{}}
 
 5. finish
-   Arguments: {}
+   Arguments: {{}}
 
 RULES:
 
@@ -72,11 +72,11 @@ TOOLS ALREADY EXECUTED:
 {executed_tools}
 
 Return ONLY a valid JSON object:
-{
+{{
   "tool": "search_report",
-  "arguments": {"query": "hemoglobin"},
+  "arguments": {{"query": "hemoglobin"}},
   "reason": "Find the reported hemoglobin value"
-}
+}}
 """
 
 def plan_next_action(state: dict) -> dict:

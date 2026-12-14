@@ -73,6 +73,7 @@ prototype.
 It is not a diagnostic or treatment system.
 Clinical review is required.
 
+# Gen-AI-output
 <!-- report .png  -->
 ![alt text](image.png)
 
@@ -160,3 +161,7 @@ or make clinical decisions.
 
 Patient-facing explanations require
 qualified clinician review.
+
+# Agentic-AI output image
+![alt text](image-5.png)
+![alt text](image-6.png)

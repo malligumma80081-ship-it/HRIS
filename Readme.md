@@ -1,0 +1,90 @@
+
+# Healthcare Report Intelligence System
+
+## Overview
+
+An AI-powered healthcare document intelligence
+application using Generative AI.
+
+## Technology Stack
+
+- Python 3.11
+- Ollama Llama 3.2
+- FastAPI
+- Streamlit
+- PyMuPDF
+- Pydantic
+- Pytest
+
+## Features
+
+1. Medical PDF upload
+2. PDF text extraction
+3. Healthcare report summarization
+4. Context-grounded question answering
+5. Medical terminology explanation
+6. Patient-friendly explanations
+7. Structured JSON responses
+8. Input validation
+9. Automated testing
+
+## Architecture
+
+Streamlit -> FastAPI -> PDF Service
+                    -> Ollama LLM Service
+
+## Installation
+
+Create a virtual environment:
+
+python -m venv venv
+
+Activate:
+venv/scripts/activate
+.\venv\Scripts\Activate.ps1
+
+Install dependencies:
+
+pip install -r requirements.txt
+
+Start Ollama:
+
+ollama run llama3.2
+
+Start backend:
+
+uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn backend.main:app --reload
+
+Start frontend:
+
+streamlit run frontend/app.py
+
+## Testing
+
+pytest -v
+
+## Medical Safety
+
+This application is an experimental
+decision-support and document-understanding
+prototype.
+
+It is not a diagnostic or treatment system.
+Clinical review is required.
+
+<!-- report .png  -->
+![alt text](image.png)
+
+<!-- AI-summary -->
+![alt text](image-1.png)
+
+<!-- ASK-Question -->
+it getting  some error it will fix it soon 
+![alt text](image-2.png)
+
+<!-- Patient-Explanation -->
+![alt text](image-3.png)
+<!-- 
+Document-Upload & process Report  -->
+![alt text](image-4.png)

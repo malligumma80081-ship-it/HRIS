@@ -1,0 +1,35 @@
+
+from pydantic import BaseModel, Field
+
+
+class QuestionRequest(BaseModel):
+    report_text: str = Field(
+        min_length=20,
+        max_length=30000
+    )
+
+    question: str = Field(
+        min_length=3,
+        max_length=1000
+    )
+
+
+class TextRequest(BaseModel):
+    report_text: str = Field(
+        min_length=20,
+        max_length=30000
+    )
+
+
+class SummaryResponse(BaseModel):
+    summary: str = ""
+    reported_findings: list = []
+    abnormal_or_flagged_values: list = []
+    missing_information: list = []
+    limitations: list = []
+
+
+class QuestionResponse(BaseModel):
+    answer: str
+    supporting_evidence: list = []
+    not_found: bool = False

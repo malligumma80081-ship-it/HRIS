@@ -1,0 +1,18 @@
+
+SYNTHETIC MEDICAL REPORT
+For software testing only - not a real patient record.
+
+Report Type: Complete Blood Count
+Report Date: 04 December 2026
+
+Hemoglobin: 12.5 g/dL
+WBC Count: 7500 cells/mcL
+Platelet Count: 250000 cells/mcL
+RBC Count: 4.5 million cells/mcL
+
+Laboratory reference ranges:
+Hemoglobin: 13.0 - 17.0 g/dL (illustrative range)
+WBC Count: 4000 - 11000 cells/mcL
+Platelet Count: 150000 - 450000 cells/mcL
+
+End of report.

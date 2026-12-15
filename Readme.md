@@ -91,7 +91,7 @@ Document-Upload & process Report  -->
 ![alt text](image-4.png)
 
 
-# Day 2 – Agentic AI Extension
+# – Agentic AI Extension
 
 ## Project
 
@@ -166,7 +166,7 @@ qualified clinician review.
 ![alt text](image-5.png)
 ![alt text](image-6.png)
 
-## Day 3 – Healthcare MCP Server
+##  – Healthcare MCP Server
 
 ### Features
 - Model Context Protocol server
@@ -195,3 +195,26 @@ This project does not provide autonomous diagnosis or treatment.
 # MCP-Output-image
 ![alt text](image-7.png)
 ![alt text](image-8.png)
+
+## – Healthcare AI Evaluation Framework
+
+Features:
+- Golden evaluation dataset
+- Keyword recall
+- Answer relevance
+- Evidence coverage
+- Citation validation
+- Grounding proxy
+- Healthcare safety screening
+- Ollama LLM-as-a-judge
+- FastAPI evaluation endpoints
+- Streamlit evaluation dashboard
+- Automated pytest suite
+
+Note:
+Evaluation metrics are engineering quality signals.
+They do not establish clinical accuracy or regulatory compliance.
+
+# Evaluation-Output-Image
+![alt text](image-9.png)
+![alt text](image-10.png)

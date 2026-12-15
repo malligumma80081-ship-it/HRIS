@@ -62,3 +62,12 @@ class AgentReviewRequest(BaseModel):
 class MCPToolCallRequest(BaseModel):
     tool_name: str = Field(min_length=3, max_length=100)
     arguments: dict = Field(default_factory=dict)    
+
+
+class EvaluationCaseRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    context: str = Field(min_length=1, max_length=30000)
+    answer: str = Field(min_length=1, max_length=10000)
+    expected_keywords: list[str] = Field(default_factory=list)
+    required_citations: list[str] = Field(default_factory=list)
+    valid_source_ids: list[str] = Field(default_factory=list)

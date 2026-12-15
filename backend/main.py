@@ -44,6 +44,13 @@ from backend.mcp.client import (
 )
 from backend.schemas import MCPToolCallRequest
 
+from backend.evaluation.dataset import load_dataset
+from backend.evaluation.runner import (
+    evaluate_case,
+    evaluate_dataset,
+)
+from backend.schemas import EvaluationCaseRequest
+
 logging.basicConfig(
     filename="logs/application.log",
     level=logging.INFO,
@@ -325,3 +332,62 @@ async def execute_mcp_tool(request: MCPToolCallRequest):
             status_code=503,
             detail="MCP tool execution failed",
         )
+
+@app.get("/api/evaluation/dataset")
+async def get_evaluation_dataset():
+    try:
+        dataset = load_dataset()
+
+        return {
+            "status": "success",
+            "total_cases": len(dataset),
+            "dataset": dataset,
+        }
+
+    except Exception:
+        logger.exception("Evaluation dataset loading failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Could not load evaluation dataset",
+        )
+
+
+@app.post("/api/evaluation/run")
+async def run_evaluation():
+    try:
+        dataset = load_dataset()
+        report = evaluate_dataset(dataset)
+
+        return {
+            "status": "success",
+            "evaluation": report,
+        }
+
+    except Exception:
+        logger.exception("Evaluation execution failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Evaluation execution failed",
+        )
+
+
+@app.post("/api/evaluation/single")
+async def evaluate_single_case(
+    request: EvaluationCaseRequest,
+):
+    try:
+        result = evaluate_case(
+            request.model_dump()
+        )
+
+        return {
+            "status": "success",
+            "result": result,
+        }
+
+    except Exception:
+        logger.exception("Single-case evaluation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Single-case evaluation failed",
+        )    

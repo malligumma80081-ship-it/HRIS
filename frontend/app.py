@@ -524,17 +524,16 @@ if st.session_state.report_text:
         f"{len(st.session_state.report_text)} characters"
     )
 
-    tab1, tab2, tab3, tab4, tab5 , tab6= st.tabs(
-    [
-        "Report",
-        "AI Summary",
-        "Ask Questions",
-        "Patient Explanation",
-        "Agentic AI",
-        "MCP Tools"
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+    "Report Summary",
+    "Ask Questions",
+    "Patient Explanation",
+    "Agentic AI",
+    "MCP Tools",
+    "Other",
+    "Evaluation Dashboard",
+])
 
-    ]
-)
     
 
     with tab1:
@@ -939,6 +938,72 @@ if st.session_state.report_text:
             except requests.RequestException as exc:
                 st.error(f"MCP execution failed: {exc}")                    
 
+    with tab7:
+     st.subheader("Healthcare AI Evaluation Dashboard")
+
+    st.write(
+        "Run your golden test dataset against the "
+        "deterministic evaluation engine."
+    )
+
+    if st.button("Run Healthcare AI Evaluation"):
+        try:
+            response = requests.post(
+                "http://127.0.0.1:8000/api/evaluation/run",
+                timeout=120,
+            )
+            response.raise_for_status()
+
+            report = response.json()["evaluation"]
+
+            st.session_state["evaluation_report"] = report
+
+        except requests.RequestException as exc:
+            st.error(f"Evaluation failed: {exc}")
+
+    report = st.session_state.get("evaluation_report")
+
+    if report:
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "Total test cases",
+            report["total_cases"],
+        )
+
+        col2.metric(
+            "Passed",
+            report["passed_cases"],
+        )
+
+        col3.metric(
+            "Pass rate",
+            f"{report['pass_rate'] * 100:.1f}%",
+        )
+
+        st.metric(
+            "Average evaluation score",
+            f"{report['average_score'] * 100:.1f}%",
+        )
+
+        st.subheader("Individual test results")
+
+        for result in report["results"]:
+            with st.expander(
+                f"{result['id']} – {result['category']}"
+            ):
+                st.write(
+                    "Status:",
+                    "Passed" if result["passed"] else "Failed",
+                )
+
+                st.write(
+                    "Overall score:",
+                    result["overall_score"],
+                )
+
+                st.json(result["metrics"])
+    
 else:
     st.info(
         "Upload a synthetic or authorized medical "

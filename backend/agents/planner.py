@@ -4,6 +4,7 @@ import json
 from pydantic import BaseModel, Field
 
 from backend.services.llm_service import ollama_service
+from backend.guardrails.service import run_safety_checks
 
 ALLOWED_TOOLS = {
     "search_report",
@@ -103,6 +104,18 @@ def plan_next_action(state: dict) -> dict:
 
     if validated.tool not in ALLOWED_TOOLS:
         raise ValueError("Unauthorized agent tool")
+
+    safety = run_safety_checks(
+        user_input=state["user_request"],
+        ai_output=raw,
+        tool_name=validated.tool,
+        tool_arguments=validated.arguments,
+    )
+    if not safety["allowed"]:
+        raise ValueError(
+            "Agent action failed safety checks: "
+            + "; ".join(safety["reasons"])
+        )
 
     return {
         "current_tool": validated.tool,

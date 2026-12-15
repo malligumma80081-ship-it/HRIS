@@ -17,6 +17,10 @@ from backend.schemas import (
 )
 
 from backend.services.llm_service import ollama_service
+from backend.agents.tools import (
+    summarize_report as summarize_report_with_safety,
+    draft_explanation,
+)
 from backend.services.pdf_service import (
     extract_pdf_text,
     validate_report_content
@@ -50,6 +54,13 @@ from backend.evaluation.runner import (
     evaluate_dataset,
 )
 from backend.schemas import EvaluationCaseRequest
+
+from backend.guardrails.schemas import SafetyRequest
+from backend.guardrails.service import (
+    approve_ai_response,
+    run_safety_checks,
+)
+
 
 logging.basicConfig(
     filename="logs/application.log",
@@ -137,11 +148,23 @@ async def upload_report(
 def summarize_report(request: TextRequest):
 
     try:
-        result = ollama_service.summarize(
+        result = summarize_report_with_safety(
             request.report_text
         )
 
-        return SummaryResponse.model_validate(result)
+        if result["status"] == "blocked_or_review":
+            return result
+
+        validated = SummaryResponse.model_validate(
+            result["summary"]
+        )
+        return {
+            **validated.model_dump(),
+            "status": result["status"],
+            "safety": result["safety"],
+            "evaluation": result["evaluation"],
+            "disclaimer": result["disclaimer"],
+        }
 
     except ValueError:
         logger.warning("Summary validation error")
@@ -170,7 +193,22 @@ def ask_report(request: QuestionRequest):
             request.question
         )
 
-        return QuestionResponse.model_validate(result)
+        validated = QuestionResponse.model_validate(result)
+        approval = approve_ai_response(
+            user_input=request.question,
+            generated_output=validated.answer,
+            source_ids=[],
+        )
+        if approval["status"] == "blocked_or_review":
+            return approval
+
+        return {
+            **validated.model_dump(),
+            "status": approval["status"],
+            "safety": approval["safety"],
+            "evaluation": approval["evaluation"],
+            "disclaimer": approval["disclaimer"],
+        }
 
     except (ValueError, RuntimeError):
         logger.exception("Question answering failed")
@@ -184,12 +222,21 @@ def ask_report(request: QuestionRequest):
 def explain_report(request: TextRequest):
 
     try:
-        result = ollama_service.explain(
-            request.report_text
+        result = draft_explanation(
+            report_text=request.report_text,
+            observations=[],
         )
 
+        if result["status"] == "blocked_or_review":
+            return result
+
         return {
-            "explanation": result
+            "explanation": result["draft"],
+            "status": result["status"],
+            "review_status": result["review_status"],
+            "safety": result["safety"],
+            "evaluation": result["evaluation"],
+            "disclaimer": result["disclaimer"],
         }
 
     except RuntimeError:
@@ -390,4 +437,35 @@ async def evaluate_single_case(
         raise HTTPException(
             status_code=500,
             detail="Single-case evaluation failed",
-        )    
+        )
+
+@app.post("/api/guardrails/check")
+def check_healthcare_safety(request: SafetyRequest):
+    try:
+        result = run_safety_checks(
+            user_input=request.user_input,
+            ai_output=request.ai_output,
+            source_ids=request.source_ids,
+            cited_source_ids=request.cited_source_ids,
+            tool_name=request.tool_name,
+            tool_arguments=request.tool_arguments,
+        )
+        return result
+
+    except Exception:
+        logger.exception("Safety gateway check failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Safety gateway could not complete the check.",
+        )
+
+
+@app.post("/api/guardrails/input")
+def check_input_only(request: SafetyRequest):
+    result = run_safety_checks(user_input=request.user_input)
+
+    return {
+        "allowed": result["checks"]["input"],
+        "decision": result["decision"],
+        "reasons": result["reasons"],
+    }

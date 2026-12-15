@@ -29,4 +29,10 @@ class AgentState(TypedDict, total=False):
 
     patient_explanation_draft: str
 
+    patient_explanation_status: str
+
+    patient_explanation_safety: dict[str, Any]
+
+    patient_explanation_evaluation: dict[str, Any]
+
     approval_required: bool

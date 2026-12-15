@@ -4,6 +4,7 @@ from langgraph.graph import StateGraph, START, END
 from backend.agents.state import AgentState
 from backend.agents.planner import plan_next_action
 from backend.agents.tools import execute_tool
+from backend.guardrails.service import run_safety_checks
 
 def planner_node(state: AgentState):
 
@@ -31,6 +32,38 @@ def execute_node(state: AgentState):
             )
         }
 
+    safety = run_safety_checks(
+        user_input=state.get("user_request", ""),
+        tool_name=tool_name,
+        tool_arguments=arguments,
+    )
+    if not safety["allowed"]:
+        blocked_result = {
+            "status": "blocked_or_review",
+            "message": (
+                "This tool request requires safety review "
+                "before execution."
+            ),
+            "reasons": safety["reasons"],
+            "safety": safety,
+        }
+        return {
+            "observations": (
+                state.get("observations", [])
+                + [{"tool": tool_name, "result": blocked_result}]
+            ),
+            "execution_trace": (
+                state.get("execution_trace", [])
+                + [{
+                    "event": "blocked",
+                    "tool": tool_name,
+                    "status": "blocked_or_review",
+                }]
+            ),
+            "approval_required": True,
+            "completed": True,
+        }
+
     try:
 
         result = execute_tool(
@@ -53,9 +86,18 @@ def execute_node(state: AgentState):
         explanation = state.get(
             "patient_explanation_draft", ""
         )
-
+        explanation_status = state.get("patient_explanation_status")
+        explanation_safety = state.get("patient_explanation_safety")
+        explanation_evaluation = state.get(
+            "patient_explanation_evaluation"
+        )
         if tool_name == "draft_explanation":
-            explanation = result["draft"]
+            explanation = result.get("draft", "")
+            explanation_status = result.get("status")
+            explanation_safety = result.get("safety")
+            explanation_evaluation = result.get("evaluation")
+
+        blocked = result.get("status") == "blocked_or_review"
 
         return {
             "observations": (
@@ -69,13 +111,16 @@ def execute_node(state: AgentState):
             ),
 
             "patient_explanation_draft": explanation,
+            "patient_explanation_status": explanation_status,
+            "patient_explanation_safety": explanation_safety,
+            "patient_explanation_evaluation": explanation_evaluation,
 
             "approval_required": (
                 state.get("approval_required", False)
                 or result.get("approval_required", False)
+                or blocked
             ),
-
-            "completed": tool_name == "finish"
+            "completed": tool_name == "finish" or blocked
         }
 
     except Exception as exc:
@@ -143,6 +188,15 @@ def finalize_node(state: AgentState):
         for item in observations
         if item["tool"] == "search_knowledge"
     ]
+    response_evaluations = [
+        {
+            "tool": item["tool"],
+            "status": item["result"].get("status"),
+            "evaluation": item["result"]["evaluation"],
+        }
+        for item in observations
+        if item["result"].get("evaluation") is not None
+    ]
 
     answer = {
         "task_id": state.get("task_id"),
@@ -158,6 +212,20 @@ def finalize_node(state: AgentState):
         ),
         "patient_explanation_draft": state.get(
             "patient_explanation_draft", ""
+        ),
+        "patient_explanation_status": state.get(
+            "patient_explanation_status"
+        ),
+        "patient_explanation_safety": state.get(
+            "patient_explanation_safety"
+        ),
+        "patient_explanation_evaluation": state.get(
+            "patient_explanation_evaluation"
+        ),
+        "response_evaluations": response_evaluations,
+        "automated_checks_disclaimer": (
+            "Automated checks do not establish medical accuracy "
+            "or clinician approval."
         ),
         "approval_required": state.get(
             "approval_required", False

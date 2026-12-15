@@ -2,6 +2,7 @@
 from mcp import Client
 
 from backend.mcp.healthcare_server import mcp
+from backend.guardrails.tool_guard import validate_tool_call
 
 ALLOWED_MCP_TOOLS = {
     "healthcare_report_search",
@@ -30,8 +31,9 @@ async def call_healthcare_tool(
 ):
     """Call an allowlisted tool through the MCP client."""
 
-    if tool_name not in ALLOWED_MCP_TOOLS:
-        raise ValueError("MCP tool is not allowlisted")
+    validation = validate_tool_call(tool_name, arguments)
+    if tool_name not in ALLOWED_MCP_TOOLS or not validation["allowed"]:
+        raise ValueError(validation["reason"])
 
     async with Client(mcp) as client:
         result = await client.call_tool(

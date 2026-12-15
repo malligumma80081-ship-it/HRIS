@@ -162,6 +162,14 @@ or make clinical decisions.
 Patient-facing explanations require
 qualified clinician review.
 
+Generated summaries and explanations pass through
+automated safety checks before they are returned.
+Agent tool requests and MCP tool arguments are
+validated before execution, and response evaluations
+are recorded for both accepted and blocked outputs.
+Passing automated checks does not establish medical
+accuracy or clinician approval.
+
 # Agentic-AI output image
 ![alt text](image-5.png)
 ![alt text](image-6.png)
@@ -191,6 +199,8 @@ qualified clinician review.
 ### Safety
 Patient-facing explanations require clinician review.
 This project does not provide autonomous diagnosis or treatment.
+MCP tool names and arguments are validated by the server.
+Automated response checks do not establish clinical accuracy.
 
 # MCP-Output-image
 ![alt text](image-7.png)
@@ -218,3 +228,7 @@ They do not establish clinical accuracy or regulatory compliance.
 # Evaluation-Output-Image
 ![alt text](image-9.png)
 ![alt text](image-10.png)
+
+# Guardrails-Output-Images
+![alt text](image-11.png)
+![alt text](image-12.png)

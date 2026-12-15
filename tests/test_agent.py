@@ -8,6 +8,7 @@ from backend.agents.orchestrator import (
     finalize_node
 )
 from backend.agents import planner
+from backend.agents.orchestrator import execute_node
 
 def test_agent_continues():
 
@@ -129,3 +130,19 @@ def test_planner_prompt_formats_json_examples(monkeypatch):
     assert 'Arguments: {"query": "search terms"}' in prompts[0]
     assert '"arguments": {"query": "hemoglobin"}' in prompts[0]
     assert result["current_tool"] == "finish"
+
+
+def test_agent_blocks_invalid_tool_arguments_before_execution():
+    result = execute_node(cast(Any, {
+        "user_request": "Search the report for hemoglobin.",
+        "current_tool": "search_report",
+        "tool_arguments": {"query": ""},
+        "report_text": "Synthetic report content.",
+        "observations": [],
+        "execution_trace": [],
+    }))
+
+    assert result["completed"] is True
+    assert result["approval_required"] is True
+    assert result["execution_trace"][-1]["event"] == "blocked"
+    assert "blocked_or_review" in str(result["observations"][-1]["result"])

@@ -7,11 +7,20 @@ from backend.agents.tools import (
     summarize_report,
     draft_explanation,
 )
+from backend.guardrails.tool_guard import validate_tool_call
 
 mcp = MCPServer("Healthcare MCP Server")
 
 MAX_REPORT_LENGTH = 30000
 MAX_QUERY_LENGTH = 300
+
+def validate_mcp_tool_call(
+    tool_name: str,
+    arguments: dict,
+) -> None:
+    validation = validate_tool_call(tool_name, arguments)
+    if not validation["allowed"]:
+        raise ValueError(validation["reason"])
 
 def validate_report(report_text: str) -> str:
     if not isinstance(report_text, str):
@@ -48,6 +57,10 @@ def healthcare_report_search(
 ) -> dict:
     """Search a user-provided medical report for matching evidence."""
 
+    validate_mcp_tool_call(
+        "healthcare_report_search",
+        {"report_text": report_text, "query": query},
+    )
     report_text = validate_report(report_text)
     query = validate_query(query)
 
@@ -63,6 +76,10 @@ def healthcare_report_search(
 def healthcare_knowledge_search(query: str) -> dict:
     """Search the local educational healthcare knowledge base."""
 
+    validate_mcp_tool_call(
+        "healthcare_knowledge_search",
+        {"query": query},
+    )
     query = validate_query(query)
     result = search_knowledge(query)
 
@@ -76,12 +93,16 @@ def healthcare_knowledge_search(query: str) -> dict:
 def healthcare_report_summary(report_text: str) -> dict:
     """Summarize a medical report using the configured local LLM."""
 
+    validate_mcp_tool_call(
+        "healthcare_report_summary",
+        {"report_text": report_text},
+    )
     report_text = validate_report(report_text)
     result = summarize_report(report_text)
 
     return {
         "tool": "healthcare_report_summary",
-        "summary": result,
+        **result,
         "requires_clinician_review": True,
     }
 
@@ -92,20 +113,24 @@ def healthcare_patient_explanation_draft(
 ) -> dict:
     """Create a patient-friendly explanation draft for clinician review."""
 
+    validate_mcp_tool_call(
+        "healthcare_patient_explanation_draft",
+        {"report_text": report_text, "evidence": evidence},
+    )
     report_text = validate_report(report_text)
-
-    if len(evidence) > 10000:
-        raise ValueError("Evidence exceeds maximum length")
 
     result = draft_explanation(
         report_text=report_text,
-        observations=[evidence] if evidence else [],
+        observations=(
+            [{"tool": "search_report", "result": evidence}]
+            if evidence
+            else []
+        ),
     )
 
     return {
         "tool": "healthcare_patient_explanation_draft",
-        "draft": result,
-        "status": "pending_clinician_review",
+        **result,
         "requires_clinician_review": True,
     }
 

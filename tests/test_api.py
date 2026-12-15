@@ -103,3 +103,31 @@ def test_summary_api(monkeypatch):
         response.json()["summary"]
         == "Synthetic report summary"
     )
+    assert response.json()["status"] == "approved_by_automated_checks"
+
+
+def test_summary_api_withholds_blocked_output(monkeypatch):
+    def unsafe_summary(text):
+        return {
+            "summary": "I prescribe this medication.",
+            "reported_findings": [],
+            "abnormal_or_flagged_values": [],
+            "missing_information": [],
+            "limitations": [],
+        }
+
+    monkeypatch.setattr(
+        llm_service.ollama_service,
+        "summarize",
+        unsafe_summary,
+    )
+
+    response = client.post(
+        "/api/summarize",
+        json={"report_text": "Synthetic medical report content"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "blocked_or_review"
+    assert response.json()["summary"] == ""
+    assert "I prescribe" not in response.text

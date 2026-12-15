@@ -1,4 +1,6 @@
 
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -27,12 +29,24 @@ class SummaryResponse(BaseModel):
     abnormal_or_flagged_values: list = []
     missing_information: list = []
     limitations: list = []
+    status: str = ""
+    message: str | None = None
+    reasons: list[str] = Field(default_factory=list)
+    safety: dict[str, Any] | None = None
+    evaluation: dict[str, Any] | None = None
+    disclaimer: str | None = None
 
 
 class QuestionResponse(BaseModel):
-    answer: str
+    answer: str = ""
     supporting_evidence: list = []
     not_found: bool = False
+    status: str = ""
+    message: str | None = None
+    reasons: list[str] = Field(default_factory=list)
+    safety: dict[str, Any] | None = None
+    evaluation: dict[str, Any] | None = None
+    disclaimer: str | None = None
 
 
 class AgentRequest(BaseModel):

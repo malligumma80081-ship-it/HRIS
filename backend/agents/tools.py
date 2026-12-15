@@ -1,8 +1,14 @@
 
 from pathlib import Path
+import json
 import re
 
 from backend.services.llm_service import ollama_service
+from backend.schemas import SummaryResponse
+from backend.guardrails.service import (
+    approve_ai_response,
+    run_safety_checks,
+)
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -104,10 +110,25 @@ def search_knowledge(query: str) -> dict:
     }
 
 def summarize_report(report_text: str) -> dict:
-
-    return ollama_service.summarize(
-        report_text
+    result = SummaryResponse.model_validate(
+        ollama_service.summarize(report_text)
+    ).model_dump()
+    approval = approve_ai_response(
+        user_input="Summarize the supplied medical report.",
+        generated_output=json.dumps(result),
+        source_ids=[],
     )
+
+    if approval["status"] == "blocked_or_review":
+        return approval
+
+    return {
+        "summary": result,
+        "status": approval["status"],
+        "safety": approval["safety"],
+        "evaluation": approval["evaluation"],
+        "disclaimer": approval["disclaimer"],
+    }
 
 def draft_explanation(
     report_text: str,
@@ -149,10 +170,25 @@ clinician review.
 """
 
     explanation = ollama_service.generate(prompt)
+    approval = approve_ai_response(
+        user_input="Create a patient-friendly explanation from report evidence.",
+        generated_output=explanation,
+        source_ids=[],
+    )
+
+    if approval["status"] == "blocked_or_review":
+        return {
+            **approval,
+            "approval_required": True,
+        }
 
     return {
-        "draft": explanation,
-        "status": "pending_clinician_review",
+        "draft": approval["answer"],
+        "status": approval["status"],
+        "review_status": "pending_clinician_review",
+        "safety": approval["safety"],
+        "evaluation": approval["evaluation"],
+        "disclaimer": approval["disclaimer"],
         "approval_required": True
     }
 
@@ -167,6 +203,16 @@ def execute_tool(
     arguments: dict,
     state: dict
 ) -> dict:
+    validation = run_safety_checks(
+        user_input="Execute the selected healthcare tool.",
+        tool_name=tool_name,
+        tool_arguments=arguments,
+    )
+    if not validation["allowed"]:
+        raise ValueError(
+            "Agent tool request failed safety checks: "
+            + "; ".join(validation["reasons"])
+        )
 
     if tool_name == "search_report":
 

@@ -7,3 +7,4 @@ __pycache__/
 logs/*.log
 .streamlit/secrets.toml
 .DS_Store
+.agent_tasks.db/

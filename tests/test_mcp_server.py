@@ -6,6 +6,7 @@ from backend.mcp.client import (
     discover_tools,
     call_healthcare_tool,
 )
+from backend.mcp.healthcare_server import healthcare_report_search
 
 SAMPLE_REPORT = """
 SYNTHETIC MEDICAL REPORT
@@ -60,7 +61,7 @@ def test_unknown_tool_is_rejected():
         )
 
 def test_empty_report_query_is_rejected():
-    with pytest.raises(RuntimeError, match="MCP tool execution failed"):
+    with pytest.raises(ValueError, match="query"):
         asyncio.run(
             call_healthcare_tool(
                 "healthcare_report_search",
@@ -71,8 +72,14 @@ def test_empty_report_query_is_rejected():
             )
         )
 
+
+def test_mcp_server_validates_tool_arguments_directly():
+    with pytest.raises(ValueError, match="query"):
+        healthcare_report_search(SAMPLE_REPORT, "")
+
+
 def test_short_report_is_rejected():
-    with pytest.raises(RuntimeError, match="MCP tool execution failed"):
+    with pytest.raises(ValueError, match="report_text"):
         asyncio.run(
             call_healthcare_tool(
                 "healthcare_report_search",

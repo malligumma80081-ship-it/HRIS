@@ -165,3 +165,33 @@ qualified clinician review.
 # Agentic-AI output image
 ![alt text](image-5.png)
 ![alt text](image-6.png)
+
+## Day 3 – Healthcare MCP Server
+
+### Features
+- Model Context Protocol server
+- MCP tool discovery
+- Healthcare report search
+- Healthcare knowledge retrieval
+- Medical report summarization
+- Patient explanation drafting
+- MCP resource and prompt
+- FastAPI integration
+- Streamlit MCP tool explorer
+- Tool allowlisting and input validation
+
+### Technology
+- Python 3.11
+- MCP Python SDK 2.x
+- FastAPI
+- Streamlit
+- Ollama Llama 3.2
+- Pytest
+
+### Safety
+Patient-facing explanations require clinician review.
+This project does not provide autonomous diagnosis or treatment.
+
+# MCP-Output-image
+![alt text](image-7.png)
+![alt text](image-8.png)

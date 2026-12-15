@@ -38,6 +38,12 @@ from backend.agents.approval import (
     review_task
 )
 
+from backend.mcp.client import (
+    discover_tools,
+    call_healthcare_tool,
+)
+from backend.schemas import MCPToolCallRequest
+
 logging.basicConfig(
     filename="logs/application.log",
     level=logging.INFO,
@@ -275,3 +281,47 @@ def review_agent_task(
         "status": request.decision,
         "message": "Review decision recorded"
     }
+
+@app.get("/api/mcp/tools")
+async def get_mcp_tools():
+    try:
+        tools = await discover_tools()
+
+        return {
+            "status": "success",
+            "tools": tools,
+        }
+
+    except Exception:
+        logger.exception("MCP tool discovery failed")
+        raise HTTPException(
+            status_code=503,
+            detail="MCP service unavailable",
+        )
+
+@app.post("/api/mcp/call")
+async def execute_mcp_tool(request: MCPToolCallRequest):
+    try:
+        result = await call_healthcare_tool(
+            request.tool_name,
+            request.arguments,
+        )
+
+        return {
+            "status": "success",
+            "tool": request.tool_name,
+            "result": result,
+        }
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        )
+
+    except Exception:
+        logger.exception("MCP tool execution failed")
+        raise HTTPException(
+            status_code=503,
+            detail="MCP tool execution failed",
+        )

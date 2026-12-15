@@ -58,3 +58,7 @@ class AgentReviewRequest(BaseModel):
     decision: str = Field(
         pattern="^(approved|rejected)$"
     )
+
+class MCPToolCallRequest(BaseModel):
+    tool_name: str = Field(min_length=3, max_length=100)
+    arguments: dict = Field(default_factory=dict)    

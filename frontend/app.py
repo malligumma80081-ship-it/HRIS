@@ -524,13 +524,15 @@ if st.session_state.report_text:
         f"{len(st.session_state.report_text)} characters"
     )
 
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    tab1, tab2, tab3, tab4, tab5 , tab6= st.tabs(
     [
         "Report",
         "AI Summary",
         "Ask Questions",
         "Patient Explanation",
-        "Agentic AI"
+        "Agentic AI",
+        "MCP Tools"
+
     ]
 )
     
@@ -862,7 +864,80 @@ if st.session_state.report_text:
                             )
 
             if result.get("error"):
-                st.error(result["error"])        
+                st.error(result["error"])
+
+    with tab6:
+     st.subheader("Healthcare MCP Tool Explorer")
+
+    if st.button("Discover MCP Tools"):
+        try:
+            response = requests.get(
+                "http://127.0.0.1:8000/api/mcp/tools",
+                timeout=30,
+            )
+            response.raise_for_status()
+
+            tools = response.json()["tools"]
+            st.session_state["mcp_tools"] = tools
+
+        except requests.RequestException as exc:
+            st.error(f"MCP discovery failed: {exc}")
+
+    for tool in st.session_state.get("mcp_tools", []):
+        st.write(f"**{tool['name']}**")
+        st.caption(tool.get("description", ""))
+
+    st.divider()
+
+    selected_tool = st.selectbox(
+        "Select MCP tool",
+        [
+            "healthcare_report_search",
+            "healthcare_knowledge_search",
+            "healthcare_report_summary",
+            "healthcare_patient_explanation_draft",
+        ],
+    )
+
+    query = st.text_input("Search query")
+    report = st.text_area(
+        "Synthetic report text",
+        height=150,
+    )
+
+    if st.button("Execute MCP Tool"):
+        if not report.strip() and selected_tool != "healthcare_knowledge_search":
+            st.warning("Provide a report.")
+        else:
+            if selected_tool == "healthcare_report_search":
+                arguments = {
+                    "report_text": report,
+                    "query": query,
+                }
+            elif selected_tool == "healthcare_knowledge_search":
+                arguments = {"query": query}
+            elif selected_tool == "healthcare_report_summary":
+                arguments = {"report_text": report}
+            else:
+                arguments = {
+                    "report_text": report,
+                    "evidence": query,
+                }
+
+            try:
+                response = requests.post(
+                    "http://127.0.0.1:8000/api/mcp/call",
+                    json={
+                        "tool_name": selected_tool,
+                        "arguments": arguments,
+                    },
+                    timeout=600,
+                )
+                response.raise_for_status()
+                st.json(response.json())
+
+            except requests.RequestException as exc:
+                st.error(f"MCP execution failed: {exc}")                    
 
 else:
     st.info(
